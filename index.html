@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gyro Hourglass – Skeleton</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #050608;
+      --fg: #e0e0e0;
+      --accent: #4caf50;
+      --error: #f44336;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top, #151820, #020308);
+      color: var(--fg);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 420px;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+
+    .card {
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 16px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.7);
+    }
+
+    h1 {
+      font-size: 1.2rem;
+      margin: 0 0 8px;
+      text-align: center;
+      letter-spacing: 0.05em;
+    }
+
+    .status {
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+    }
+
+    .status span {
+      font-weight: 600;
+    }
+
+    .status--waiting span {
+      color: #ffb300;
+    }
+
+    .status--granted span {
+      color: var(--accent);
+    }
+
+    .status--unsupported span {
+      color: var(--error);
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    button {
+      flex: 1 1 auto;
+      padding: 8px 10px;
+      border-radius: 4px;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      cursor: pointer;
+      background: #1e1f26;
+      color: var(--fg);
+      transition: background 0.15s, transform 0.05s;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #021105;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button[disabled] {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .hourglass-shell {
+      margin-top: 8px;
+      border-radius: 6px;
+      padding: 16px;
+      border: 2px solid rgba(224, 224, 224, 0.25);
+      background: repeating-linear-gradient(
+        0deg,
+        #080a10 0,
+        #080a10 2px,
+        #05060b 2px,
+        #05060b 4px
+      );
+      position: relative;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .hourglass-shell.flip-highlight {
+      border-color: var(--accent);
+      box-shadow: 0 0 10px rgba(76, 175, 80, 0.6);
+    }
+
+    .hourglass-placeholder {
+      height: 160px;
+      border-radius: 4px;
+      border: 1px dashed rgba(224, 224, 224, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(224, 224, 224, 0.6);
+      font-size: 0.85rem;
+      text-align: center;
+      padding: 0 8px;
+    }
+
+    .orientation-debug {
+      font-family: "SF Mono", Menlo, Monaco, "Courier New", monospace;
+      font-size: 0.8rem;
+      margin-top: 8px;
+      opacity: 0.9;
+      white-space: pre-line;
+    }
+
+    .log {
+      margin-top: 8px;
+      max-height: 120px;
+      overflow-y: auto;
+      font-family: "SF Mono", Menlo, Monaco, "Courier New", monospace;
+      font-size: 0.8rem;
+      padding: 8px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.55);
+    }
+
+    .log-entry {
+      margin-bottom: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <h1>Gyro Hourglass (Skeleton)</h1>
+
+      <div id="status" class="status status--waiting">
+        Status: <span>Sensors: waiting</span>
+      </div>
+
+      <div class="controls">
+        <button id="enableSensorsBtn" class="primary">
+          Enable sensors
+        </button>
+        <button id="manualFlipBtn">
+          Flip hourglass (manual)
+        </button>
+      </div>
+
+      <div id="hourglassShell" class="hourglass-shell">
+        <div class="hourglass-placeholder">
+          Pixel hourglass will go here.
+          <br />
+          For now, flips are just logged below.
+        </div>
+      </div>
+
+      <div id="orientationDebug" class="orientation-debug">
+        beta: -
+        <br />
+        state: unknown
+      </div>
+
+      <div id="log" class="log"></div>
+    </div>
+  </div>
+
+  <script>
+    // Thresholds for upright / upside-down
+    const UPRIGHT_MIN = -45;
+    const UPRIGHT_MAX = 45;
+    const UPSIDE_MIN_POS = 135;
+    const UPSIDE_MIN_NEG = -135;
+
+    let sensorEnabled = false;
+    let currentState = "unknown"; // "upright" | "upside-down" | "unknown"
+    let lastFlipState = null;
+
+    const statusEl = document.getElementById("status");
+    const orientationDebugEl = document.getElementById("orientationDebug");
+    const logEl = document.getElementById("log");
+    const hourglassShellEl = document.getElementById("hourglassShell");
+    const enableSensorsBtn = document.getElementById("enableSensorsBtn");
+    const manualFlipBtn = document.getElementById("manualFlipBtn");
+
+    function setStatus(text, className) {
+      statusEl.className = "status " + className;
+      statusEl.innerHTML = 'Status: <span>' + text + "</span>";
+    }
+
+    function appendLog(message) {
+      const time = new Date().toLocaleTimeString();
+      const div = document.createElement("div");
+      div.className = "log-entry";
+      div.textContent = "[" + time + "] " + message;
+      logEl.prepend(div);
+    }
+
+    function flashHourglass() {
+      hourglassShellEl.classList.add("flip-highlight");
+      setTimeout(() => {
+        hourglassShellEl.classList.remove("flip-highlight");
+      }, 200);
+    }
+
+    function determineStateFromBeta(beta) {
+      if (beta >= UPRIGHT_MIN && beta <= UPRIGHT_MAX) {
+        return "upright";
+      }
+      if (beta >= UPSIDE_MIN_POS || beta <= UPSIDE_MIN_NEG) {
+        return "upside-down";
+      }
+      return "unknown";
+    }
+
+    function handleOrientation(event) {
+      const beta = event.beta; // front-back tilt in degrees[-180,180)
+      const newState = determineStateFromBeta(beta);
+
+      orientationDebugEl.textContent =
+        "beta: " + beta.toFixed(1) + "°\nstate: " + newState;
+
+      // Only treat flips between upright <-> upside-down as valid
+      if (
+        (lastFlipState === "upright" && newState === "upside-down") ||
+        (lastFlipState === "upside-down" && newState === "upright")
+      ) {
+        // Flip detected
+        flashHourglass();
+        appendLog("Flip detected (" + lastFlipState + " → " + newState + ")");
+        // Here you will later reset & start the timer + flip the pixel art
+      }
+
+      if (newState === "upright" || newState === "upside-down") {
+        lastFlipState = newState;
+      }
+
+      currentState = newState;
+    }
+
+    function addOrientationListener() {
+      if (!window.DeviceOrientationEvent) {
+        setStatus("Sensors: not supported", "status--unsupported");
+        appendLog("DeviceOrientationEvent not supported.");
+        return;
+      }
+
+      window.addEventListener("deviceorientation", handleOrientation, true);
+      sensorEnabled = true;
+      setStatus("Sensors: granted", "status--granted");
+      appendLog("Orientation listener attached.");
+    }
+
+    async function requestSensors() {
+      if (!window.DeviceOrientationEvent) {
+        setStatus("Sensors: not supported", "status--unsupported");
+        appendLog("DeviceOrientationEvent not supported.");
+        return;
+      }
+
+      // iOS 13+ path
+      if (
+        typeof DeviceOrientationEvent.requestPermission === "function"
+      ) {
+        try {
+          const response = await DeviceOrientationEvent.requestPermission();
+          if (response === "granted") {
+            addOrientationListener();
+          } else {
+            setStatus("Sensors: not supported", "status--unsupported");
+            appendLog("Permission denied for DeviceOrientationEvent.");
+          }
+        } catch (e) {
+          setStatus("Sensors: not supported", "status--unsupported");
+          appendLog("Error requesting orientation permission: " + e);
+        }
+      } else {
+        // Non-iOS or older browsers: just attach listener
+        addOrientationListener();
+      }
+    }
+
+    enableSensorsBtn.addEventListener("click", () => {
+      if (sensorEnabled) {
+        appendLog("Sensors already enabled.");
+        return;
+      }
+      setStatus("Sensors: waiting", "status--waiting");
+      appendLog("Requesting sensors permission…");
+      requestSensors();
+    });
+
+    // Manual flip fallback always available
+    manualFlipBtn.addEventListener("click", () => {
+      flashHourglass();
+      appendLog("Manual flip triggered (fallback).");
+      // Later, call your same "onFlip" handler used by sensor-based flips
+    });
+
+    // Initial status
+    setStatus("Sensors: waiting", "status--waiting");
+  </script>
+</body>
+</html>
