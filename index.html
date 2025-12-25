@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Gyro Hourglass – Skeleton</title>
+  <title>Gyro Hourglass</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <style>
     :root {
@@ -10,6 +10,13 @@
       --fg: #e0e0e0;
       --accent: #4caf50;
       --error: #f44336;
+      --frame: #8f9ba7;
+      --lcd-dark: #05070a;
+      --lcd-light: #10151c;
+    }
+
+    * {
+      box-sizing: border-box;
     }
 
     body {
@@ -17,59 +24,90 @@
       font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
       background: radial-gradient(circle at top, #151820, #020308);
       color: var(--fg);
+      min-height: 100vh;
       display: flex;
       justify-content: center;
       align-items: center;
-      min-height: 100vh;
     }
 
     .app {
       width: 100%;
       max-width: 420px;
       padding: 16px;
-      box-sizing: border-box;
     }
 
     .card {
       border-radius: 8px;
-      background: rgba(0, 0, 0, 0.7);
+      background: rgba(0, 0, 0, 0.78);
       padding: 16px;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.8);
     }
 
     h1 {
-      font-size: 1.2rem;
       margin: 0 0 8px;
       text-align: center;
-      letter-spacing: 0.05em;
+      font-size: 1.2rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      font-size: 0.8rem;
+      text-align: center;
+      opacity: 0.8;
+      margin-bottom: 10px;
     }
 
     .status {
       font-size: 0.9rem;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     .status span {
       font-weight: 600;
     }
 
-    .status--waiting span {
-      color: #ffb300;
+    .status--waiting span { color: #ffb300; }
+    .status--granted span { color: var(--accent); }
+    .status--unsupported span { color: var(--error); }
+
+    .message {
+      font-size: 0.8rem;
+      opacity: 0.85;
+      margin-bottom: 10px;
+      min-height: 1.2em;
     }
 
-    .status--granted span {
-      color: var(--accent);
-    }
-
-    .status--unsupported span {
-      color: var(--error);
-    }
-
-    .controls {
+    .controls-row {
       display: flex;
       gap: 8px;
+      margin-bottom: 8px;
       flex-wrap: wrap;
-      margin-bottom: 12px;
+      align-items: center;
+    }
+
+    .controls-row label {
+      font-size: 0.8rem;
+      opacity: 0.9;
+    }
+
+    .controls-row input[type="number"] {
+      width: 90px;
+      padding: 4px 6px;
+      border-radius: 4px;
+      border: 1px solid #333;
+      background: #0a0b0f;
+      color: var(--fg);
+      font-size: 0.85rem;
+    }
+
+    .controls-row input[type="color"] {
+      width: 40px;
+      height: 26px;
+      padding: 0;
+      border-radius: 4px;
+      border: 1px solid #333;
+      background: transparent;
     }
 
     button {
@@ -77,14 +115,14 @@
       padding: 8px 10px;
       border-radius: 4px;
       border: none;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       font-weight: 600;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
       cursor: pointer;
       background: #1e1f26;
       color: var(--fg);
-      transition: background 0.15s, transform 0.05s;
+      transition: background 0.15s, transform 0.05s, opacity 0.15s;
     }
 
     button.primary {
@@ -97,49 +135,64 @@
     }
 
     button[disabled] {
-      opacity: 0.5;
+      opacity: 0.55;
       cursor: default;
     }
 
     .hourglass-shell {
-      margin-top: 8px;
+      margin-top: 10px;
       border-radius: 6px;
-      padding: 16px;
-      border: 2px solid rgba(224, 224, 224, 0.25);
-      background: repeating-linear-gradient(
-        0deg,
-        #080a10 0,
-        #080a10 2px,
-        #05060b 2px,
-        #05060b 4px
-      );
+      padding: 12px;
+      border: 2px solid rgba(143, 155, 167, 0.6);
+      background:
+        repeating-linear-gradient(
+          0deg,
+          var(--lcd-dark) 0,
+          var(--lcd-dark) 2px,
+          var(--lcd-light) 2px,
+          var(--lcd-light) 4px
+        );
       position: relative;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
 
     .hourglass-shell.flip-highlight {
       border-color: var(--accent);
-      box-shadow: 0 0 10px rgba(76, 175, 80, 0.6);
+      box-shadow: 0 0 10px rgba(76, 175, 80, 0.7);
     }
 
-    .hourglass-placeholder {
-      height: 160px;
-      border-radius: 4px;
-      border: 1px dashed rgba(224, 224, 224, 0.35);
+    .hourglass-shell.finished {
+      border-color: #ffb300;
+      box-shadow: 0 0 10px rgba(255, 179, 0, 0.7);
+    }
+
+    .hourglass-header {
       display: flex;
-      align-items: center;
-      justify-content: center;
-      color: rgba(224, 224, 224, 0.6);
-      font-size: 0.85rem;
-      text-align: center;
-      padding: 0 8px;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      margin-bottom: 4px;
+      opacity: 0.85;
+    }
+
+    .time-readout {
+      font-family: "SF Mono", Menlo, Monaco, "Courier New", monospace;
+      font-size: 0.9rem;
+    }
+
+    canvas {
+      display: block;
+      margin: 4px auto 0;
+      /* Small logical resolution, scaled up visually for pixel look */
+      width: 160px;
+      height: 240px;
+      image-rendering: pixelated; /* crisp pixels */ /* [web:76] */
     }
 
     .orientation-debug {
       font-family: "SF Mono", Menlo, Monaco, "Courier New", monospace;
-      font-size: 0.8rem;
+      font-size: 0.75rem;
       margin-top: 8px;
-      opacity: 0.9;
+      opacity: 0.85;
       white-space: pre-line;
     }
 
@@ -148,10 +201,10 @@
       max-height: 120px;
       overflow-y: auto;
       font-family: "SF Mono", Menlo, Monaco, "Courier New", monospace;
-      font-size: 0.8rem;
-      padding: 8px;
+      font-size: 0.75rem;
+      padding: 6px;
       border-radius: 4px;
-      background: rgba(0, 0, 0, 0.55);
+      background: rgba(0, 0, 0, 0.6);
     }
 
     .log-entry {
@@ -162,33 +215,41 @@
 <body>
   <div class="app">
     <div class="card">
-      <h1>Gyro Hourglass (Skeleton)</h1>
+      <h1>Gyro Hourglass</h1>
+      <div class="subtitle">Flip your phone like a real hourglass</div>
 
       <div id="status" class="status status--waiting">
         Status: <span>Sensors: waiting</span>
       </div>
+      <div id="message" class="message"></div>
 
-      <div class="controls">
-        <button id="enableSensorsBtn" class="primary">
-          Enable sensors
-        </button>
-        <button id="manualFlipBtn">
-          Flip hourglass (manual)
-        </button>
+      <div class="controls-row">
+        <label for="durationInput">Duration (seconds):</label>
+        <input id="durationInput" type="number" min="5" max="3600" value="60" />
+      </div>
+
+      <div class="controls-row">
+        <label for="sandColorInput">Sand color:</label>
+        <input id="sandColorInput" type="color" value="#4caf50" />
+        <button id="resetBtn">Reset timer</button>
+      </div>
+
+      <div class="controls-row">
+        <button id="enableSensorsBtn" class="primary">Enable sensors</button>
+        <button id="manualFlipBtn">Flip (manual)</button>
       </div>
 
       <div id="hourglassShell" class="hourglass-shell">
-        <div class="hourglass-placeholder">
-          Pixel hourglass will go here.
-          <br />
-          For now, flips are just logged below.
+        <div class="hourglass-header">
+          <span>Cycle state: <span id="cycleStateLabel">Stopped</span></span>
+          <span class="time-readout" id="timeReadout">00:00</span>
         </div>
+        <canvas id="hourglassCanvas" width="80" height="120"></canvas>
       </div>
 
       <div id="orientationDebug" class="orientation-debug">
-        beta: -
-        <br />
-        state: unknown
+beta: -
+state: unknown
       </div>
 
       <div id="log" class="log"></div>
@@ -196,26 +257,49 @@
   </div>
 
   <script>
-    // Thresholds for upright / upside-down
+    // --- Orientation thresholds ---
     const UPRIGHT_MIN = -45;
     const UPRIGHT_MAX = 45;
     const UPSIDE_MIN_POS = 135;
     const UPSIDE_MIN_NEG = -135;
 
+    // --- State ---
     let sensorEnabled = false;
     let currentState = "unknown"; // "upright" | "upside-down" | "unknown"
     let lastFlipState = null;
 
+    // Timer state
+    let durationMs = 60_000; // default 60s
+    let remainingMs = durationMs;
+    let isRunning = false;
+    let lastTimestamp = null; // for rAF
+    let sourceTop = true; // true: sand falls from top; false: from bottom
+    let finished = false;
+
+    // --- DOM refs ---
     const statusEl = document.getElementById("status");
+    const messageEl = document.getElementById("message");
     const orientationDebugEl = document.getElementById("orientationDebug");
     const logEl = document.getElementById("log");
     const hourglassShellEl = document.getElementById("hourglassShell");
     const enableSensorsBtn = document.getElementById("enableSensorsBtn");
     const manualFlipBtn = document.getElementById("manualFlipBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const durationInput = document.getElementById("durationInput");
+    const sandColorInput = document.getElementById("sandColorInput");
+    const cycleStateLabel = document.getElementById("cycleStateLabel");
+    const timeReadout = document.getElementById("timeReadout");
+    const canvas = document.getElementById("hourglassCanvas");
+    const ctx = canvas.getContext("2d");
 
+    // --- Helpers ---
     function setStatus(text, className) {
       statusEl.className = "status " + className;
-      statusEl.innerHTML = 'Status: <span>' + text + "</span>";
+      statusEl.innerHTML = "Status: <span>" + text + "</span>";
+    }
+
+    function setMessage(text) {
+      messageEl.textContent = text || "";
     }
 
     function appendLog(message) {
@@ -226,51 +310,207 @@
       logEl.prepend(div);
     }
 
-    function flashHourglass() {
+    function flashShell() {
       hourglassShellEl.classList.add("flip-highlight");
       setTimeout(() => {
         hourglassShellEl.classList.remove("flip-highlight");
       }, 200);
     }
 
+    function markFinished(isFinished) {
+      finished = isFinished;
+      if (isFinished) {
+        hourglassShellEl.classList.add("finished");
+        cycleStateLabel.textContent = "Finished";
+      } else {
+        hourglassShellEl.classList.remove("finished");
+      }
+    }
+
     function determineStateFromBeta(beta) {
-      if (beta >= UPRIGHT_MIN && beta <= UPRIGHT_MAX) {
-        return "upright";
-      }
-      if (beta >= UPSIDE_MIN_POS || beta <= UPSIDE_MIN_NEG) {
-        return "upside-down";
-      }
+      if (beta >= UPRIGHT_MIN && beta <= UPRIGHT_MAX) return "upright";
+      if (beta >= UPSIDE_MIN_POS || beta <= UPSIDE_MIN_NEG) return "upside-down";
       return "unknown";
     }
 
+    function formatTime(ms) {
+      const totalSec = Math.max(0, Math.round(ms / 1000));
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" + s : s);
+    }
+
+    // --- Hourglass drawing (pixel style canvas) ---
+    function drawHourglass() {
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, w, h);
+
+      // Frame
+      ctx.strokeStyle = "#8f9ba7";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(10, 4, w - 20, h - 8);
+
+      // Bulb geometry
+      const topY = 8;
+      const bottomY = h - 8;
+      const midY = h / 2;
+      const neckWidth = 8;
+      const bulbWidth = w - 26;
+
+      // Glass outline (simple triangles + neck)
+      ctx.strokeStyle = "#4a5563";
+      ctx.lineWidth = 1;
+
+      ctx.beginPath();
+      ctx.moveTo(w / 2, topY);
+      ctx.lineTo(10 + (w - 20 - neckWidth) / 2, midY);
+      ctx.lineTo(w - 10 - (w - 20 - neckWidth) / 2, midY);
+      ctx.closePath();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(w / 2, bottomY);
+      ctx.lineTo(10 + (w - 20 - neckWidth) / 2, midY);
+      ctx.lineTo(w - 10 - (w - 20 - neckWidth) / 2, midY);
+      ctx.closePath();
+      ctx.stroke();
+
+      // Neck rectangle
+      ctx.strokeRect((w - neckWidth) / 2, midY - 1, neckWidth, 2);
+
+      // Sand fractions
+      const frac = durationMs > 0 ? 1 - remainingMs / durationMs : 0;
+      const clampedFrac = Math.min(Math.max(frac, 0), 1);
+
+      let topFrac, bottomFrac;
+      if (sourceTop) {
+        topFrac = 1 - clampedFrac;
+        bottomFrac = clampedFrac;
+      } else {
+        topFrac = clampedFrac;
+        bottomFrac = 1 - clampedFrac;
+      }
+
+      const sandColor = sandColorInput.value || "#4caf50";
+      ctx.fillStyle = sandColor;
+
+      // Top sand (simple filled trapezoid approximated by horizontal slices)
+      const topHeight = midY - topY - 4;
+      const filledTopHeight = Math.round(topHeight * topFrac);
+      for (let i = 0; i < filledTopHeight; i++) {
+        const y = midY - 4 - i;
+        const t = i / topHeight;
+        const halfWidth = (bulbWidth / 2) * (1 - t);
+        const x1 = w / 2 - halfWidth;
+        const x2 = w / 2 + halfWidth;
+        ctx.fillRect(Math.round(x1), Math.round(y), Math.round(x2 - x1), 1);
+      }
+
+      // Bottom sand
+      const bottomHeight = bottomY - midY - 4;
+      const filledBottomHeight = Math.round(bottomHeight * bottomFrac);
+      for (let i = 0; i < filledBottomHeight; i++) {
+        const y = midY + 4 + i;
+        const t = i / bottomHeight;
+        const halfWidth = (bulbWidth / 2) * (1 - t);
+        const x1 = w / 2 - halfWidth;
+        const x2 = w / 2 + halfWidth;
+        ctx.fillRect(Math.round(x1), Math.round(y), Math.round(x2 - x1), 1);
+      }
+
+      // Falling stream when running and not finished
+      if (isRunning && !finished) {
+        ctx.fillRect(w / 2 - 1, midY - 6, 2, 12);
+      }
+    }
+
+    // --- Timer / animation loop ---
+    function resetTimerFromInput() {
+      const seconds = parseInt(durationInput.value, 10);
+      if (Number.isNaN(seconds) || seconds <= 0) {
+        durationMs = 60_000;
+      } else {
+        durationMs = Math.min(Math.max(seconds, 5), 3600) * 1000;
+      }
+      remainingMs = durationMs;
+      isRunning = false;
+      lastTimestamp = null;
+      markFinished(false);
+      cycleStateLabel.textContent = "Stopped";
+      timeReadout.textContent = formatTime(remainingMs);
+    }
+
+    function startCycleOnFlip() {
+      if (durationMs <= 0) return;
+      remainingMs = durationMs;
+      isRunning = true;
+      lastTimestamp = null;
+      markFinished(false);
+      cycleStateLabel.textContent = "Running";
+      flashShell();
+    }
+
+    function handleFlipDetected(source) {
+      // Toggle which side is the source of sand
+      sourceTop = !sourceTop;
+      appendLog("Flip detected via " + source + " (" + (sourceTop ? "top" : "bottom") + " as source)");
+      setMessage("Flip detected – new cycle started.");
+      startCycleOnFlip();
+    }
+
+    function animationLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const delta = timestamp - lastTimestamp;
+      lastTimestamp = timestamp;
+
+      if (isRunning && !finished) {
+        remainingMs -= delta;
+        if (remainingMs <= 0) {
+          remainingMs = 0;
+          isRunning = false;
+          markFinished(true);
+          setMessage("Time is up. Flip the hourglass to start a new cycle.");
+        }
+      }
+
+      timeReadout.textContent = formatTime(remainingMs);
+      drawHourglass();
+
+      requestAnimationFrame(animationLoop);
+    }
+
+    requestAnimationFrame(animationLoop);
+
+    // --- Orientation handling ---
     function handleOrientation(event) {
-      const beta = event.beta; // front-back tilt in degrees[-180,180)
+      const beta = event.beta; // front-back tilt [-180,180) [web:63][web:67]
       const newState = determineStateFromBeta(beta);
 
       orientationDebugEl.textContent =
         "beta: " + beta.toFixed(1) + "°\nstate: " + newState;
 
-      // Only treat flips between upright <-> upside-down as valid
       if (
         (lastFlipState === "upright" && newState === "upside-down") ||
         (lastFlipState === "upside-down" && newState === "upright")
       ) {
-        // Flip detected
-        flashHourglass();
-        appendLog("Flip detected (" + lastFlipState + " → " + newState + ")");
-        // Here you will later reset & start the timer + flip the pixel art
+        handleFlipDetected("sensors");
       }
 
       if (newState === "upright" || newState === "upside-down") {
         lastFlipState = newState;
       }
-
       currentState = newState;
     }
 
     function addOrientationListener() {
       if (!window.DeviceOrientationEvent) {
         setStatus("Sensors: not supported", "status--unsupported");
+        setMessage(
+          "Your browser does not support motion sensors; use the tap button to flip the hourglass manually."
+        );
         appendLog("DeviceOrientationEvent not supported.");
         return;
       }
@@ -278,57 +518,77 @@
       window.addEventListener("deviceorientation", handleOrientation, true);
       sensorEnabled = true;
       setStatus("Sensors: granted", "status--granted");
+      setMessage("Rotate your phone upright ↔ upside-down to flip the hourglass.");
       appendLog("Orientation listener attached.");
     }
 
     async function requestSensors() {
       if (!window.DeviceOrientationEvent) {
         setStatus("Sensors: not supported", "status--unsupported");
+        setMessage(
+          "Your browser does not support motion sensors; use the tap button to flip the hourglass manually."
+        );
         appendLog("DeviceOrientationEvent not supported.");
         return;
       }
 
-      // iOS 13+ path
-      if (
-        typeof DeviceOrientationEvent.requestPermission === "function"
-      ) {
+      // iOS 13+ permission flow [web:26][web:29]
+      if (typeof DeviceOrientationEvent.requestPermission === "function") {
         try {
           const response = await DeviceOrientationEvent.requestPermission();
           if (response === "granted") {
             addOrientationListener();
           } else {
             setStatus("Sensors: not supported", "status--unsupported");
+            setMessage(
+              "Motion sensor permission denied; use the tap button to flip the hourglass manually."
+            );
             appendLog("Permission denied for DeviceOrientationEvent.");
           }
         } catch (e) {
           setStatus("Sensors: not supported", "status--unsupported");
+          setMessage(
+            "Could not access motion sensors; use the tap button to flip the hourglass manually."
+          );
           appendLog("Error requesting orientation permission: " + e);
         }
       } else {
-        // Non-iOS or older browsers: just attach listener
+        // Non-iOS or older browsers
         addOrientationListener();
       }
     }
 
+    // --- Event bindings ---
     enableSensorsBtn.addEventListener("click", () => {
       if (sensorEnabled) {
         appendLog("Sensors already enabled.");
         return;
       }
       setStatus("Sensors: waiting", "status--waiting");
+      setMessage("Requesting sensor access…");
       appendLog("Requesting sensors permission…");
       requestSensors();
     });
 
-    // Manual flip fallback always available
     manualFlipBtn.addEventListener("click", () => {
-      flashHourglass();
-      appendLog("Manual flip triggered (fallback).");
-      // Later, call your same "onFlip" handler used by sensor-based flips
+      handleFlipDetected("manual button");
     });
 
-    // Initial status
+    resetBtn.addEventListener("click", () => {
+      resetTimerFromInput();
+      setMessage("Timer reset. Flip to start a new cycle.");
+      appendLog("Timer reset from input.");
+    });
+
+    durationInput.addEventListener("change", () => {
+      resetTimerFromInput();
+      appendLog("Duration changed to " + durationInput.value + " seconds.");
+    });
+
+    // --- Initial setup ---
+    resetTimerFromInput();
     setStatus("Sensors: waiting", "status--waiting");
+    setMessage("Tap “Enable sensors” to use device orientation, or use the manual flip button.");
   </script>
 </body>
 </html>
